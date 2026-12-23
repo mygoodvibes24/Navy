@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cold Spillway</title>
+<meta name="claude:search" content="Cold Spillway is an original third-person stealth action game set at a captured desert dam in 1979. Sneak past patrols, use cover, darts, thrown rivets and smoke across three missions and a boss encounter. Works with keyboard and mouse, controller, or touch. Moonlit indigo and sodium orange low-poly 3D.">
+<meta name="description" content="Slip into a captured dam, outwit its guards and stop the flood before dawn.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#141638">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23141638'/%3E%3Cpath d='M12 8h8l2 5v11H10V13z' fill='%23ff9b3a'/%3E%3Ccircle cx='16' cy='18' r='4' fill='%23fff0c9'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;700&family=Big+Shoulders+Stencil+Display:wght@800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view"></canvas><div id="grain"></div><div id="hurt"></div>
+<p id="loading">Loading the dam...</p>
+
+<div id="hud">
+  <div id="objective"><b>Objective</b><span id="goal"></span><span id="mask"></span></div>
+  <div id="status" data-l="0">PATROL</div>
+  <div id="marker"><i></i><span id="far"></span></div>
+  <div id="cross"></div>
+  <div id="toast" role="status"></div>
+  <div id="prompt"></div><div id="hold"><i id="holdbar"></i></div>
+  <div id="radio" hidden><img id="face" alt=""><div><b id="who"></b><p id="said"></p></div></div>
+  <div id="meters"><label>HEALTH<span><i id="hp"></i></span></label><label>LIGHT<span><i id="lit"></i></span></label><label>NOISE<span><i id="loud"></i></span></label></div>
+  <div id="gear"><b id="gearname"></b><div>
+    <button class="slot" data-k="g0" aria-label="Tranq pistol"><svg viewBox="0 0 32 24"><path d="M2 6h25v6H15l-2 8H7l2-8H2z"/></svg><span id="n0"></span></button>
+    <button class="slot" data-k="g1" aria-label="Rivet"><svg viewBox="0 0 32 24"><path d="M9 3h14v6h-4v12h-6V9H9z"/></svg><span id="n1"></span></button>
+    <button class="slot" data-k="g2" aria-label="Smoke"><svg viewBox="0 0 32 24"><path d="M11 8h10v14H11zM14 2h8v3h-4v2h-4z"/></svg><span id="n2"></span></button>
+    <button class="slot" data-k="g3" aria-label="Field dressing"><svg viewBox="0 0 32 24"><path d="M13 3h6v6h6v6h-6v6h-6v-6H7V9h6z"/></svg><span id="n3"></span></button></div></div>
+  <div id="lock" hidden>Click to lock the mouse</div>
+</div>
+<div id="touch">
+  <div id="touchzone"></div><div id="stick"><i id="knob"></i></div>
+  <button data-k="use" class="t big" style="--x:22px;--y:104px">USE</button><button data-k="aim" class="t" style="--x:116px;--y:96px">AIM</button><button data-k="act" class="t" style="--x:104px;--y:168px">ACT</button><button data-k="sneak" class="t" style="--x:32px;--y:194px">SNEAK</button><button data-k="cover" class="t" style="--x:186px;--y:112px">COVER</button><button data-k="drag" class="t" style="--x:176px;--y:182px">DRAG</button>
+  <button data-k="pause" class="t top" style="--x:14px">II</button><button data-k="radio" class="t top" style="--x:66px">TIP</button>
+</div>
+
+<section class="screen" id="menu"><div>
+  <h1>Cold Spillway</h1><p class="sub">One night. One way down.</p>
+  <button id="start" class="go">Start mission</button><button id="continue" hidden></button><button class="controls">Controls</button><button class="touchtoggle"></button><button class="mute">Sound: on</button>
+  <small>v1.0. Keyboard and mouse, controller, or touch. Swap any time.</small></div></section>
+<section class="screen center" id="card" hidden><div><p class="sub" id="cardN"></p><h2 id="cardT"></h2><p id="cardP"></p></div></section>
+<section class="screen center" id="pause" hidden><div><h2>Paused</h2><button id="resume" class="go">Resume</button><button id="restart">Restart checkpoint</button><button class="controls">Controls</button><button class="touchtoggle"></button><button class="mute">Sound: on</button><button id="quit">Quit to menu</button></div></section>
+<section class="screen center" id="dead" hidden><div><h2>Boone is down</h2><p>The water is still rising.</p><button id="again" class="go">Try again</button></div></section>
+<section class="screen center" id="win" hidden><div><h2>The valley sleeps</h2><p class="sub">Rank</p><p id="rank"></p><dl id="stats"></dl><button id="home" class="go">Back to menu</button></div></section>
+<section class="screen center" id="controls" hidden><div class="wide"><h2>Controls</h2><table><thead><tr><th>Action</th><th>Keys</th><th>Controller</th><th>Touch</th></tr></thead><tbody id="ctl"></tbody></table><button id="back" class="go">Back</button></div></section>
+<script>
+document.getElementById('ctl').innerHTML = [['Move','WASD','Left stick','Left side'],['Look','Mouse','Right stick','Drag right'],['Sprint','Hold Shift','Click stick','Full stick'],['Sneak','C','B / Circle','SNEAK'],['Cover','Space','X / Square','COVER'],['Subdue, use','E','A / Cross','ACT'],['Drag body','Hold F','Hold Y / Triangle','DRAG'],['Aim','Right mouse','LT / L2','AIM'],['Use gear','Left mouse','RT / R2','USE'],['Pick gear','1-4, wheel','LB, RB, D-pad','Tap slot'],['Radio hint','R','View / Share','TIP'],['Pause','Esc','Menu / Options','II']].map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('');
+</script>
+<script src="assets/three.min.js"></script><script src="js/levels.js"></script><script src="js/audio.js"></script><script src="js/models.js"></script><script src="js/world.js"></script><script src="js/input.js"></script><script src="js/game.js"></script>
+</body>
+</html>

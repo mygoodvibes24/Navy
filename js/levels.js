@@ -4,7 +4,7 @@
 window.LEVELS = [
 {
   name: 'The Intake', place: 'Kessari Dam, service yard. 01:10', kind: 'yard', wallH: 4, edgeH: 4.5,
-  goal: 'Find the gate key in the pump office', goal2: 'Reach the north gate',
+  goal: 'Find the gate key in the pump office', goalB: 'Jam the siren box, north-east corner', goal2: 'Reach the north gate',
   map: [
 '############GG##############',
 '#..........................#',
@@ -33,7 +33,7 @@ window.LEVELS = [
 '############################'],
   start: [6, 21], yaw: -0.35, key: [14, 7],
   lamps: [[10,13,0],[22,13,1],[14,19,0],[5,10,0],[13,8,1],[13,2,1],[22,5,1],[23,20,0]],
-  breakers: [[1,16,0],[26,10,1]],
+  breakers: [[1,16,0],[26,10,1]], panels: [[26,1]],
   checkpoints: [[9,13],[10,14],[22,13],[23,14]],
   guards: [
     [[10,19],[18,19],[18,16],[10,16]],
@@ -136,6 +136,6 @@ window.LEVELS = [
     ['TANNER', 'I know that walk, Isaiah. Still favoring the left knee.'],
     ['BOONE', 'Roy. There are nine thousand people asleep in that valley.'],
     ['TANNER', 'We were asleep once too. Nobody came to wake us.'],
-    ['OKAFOR', 'He is steering the floodlights from a remote. Cut the three breakers, then get behind him.']],
+    ['OKAFOR', 'He is steering the floodlights from a remote. Cut the three breakers, then get behind him. A red line means he is about to fire.']],
   hints: ['Tanner wears plate. Darts will not stop him.', 'Each breaker kills one floodlight for good.', 'Smoke breaks his line of sight. So does patience.']
 }];

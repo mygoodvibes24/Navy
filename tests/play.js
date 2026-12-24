@@ -17,7 +17,7 @@ const { chromium } = require('playwright'), path = require('path'), out = proces
   await go(0); await step(0.5); await shot('m1');
   const z0 = await p.evaluate(() => COLD.s.P.z); await p.keyboard.down('w'); await step(1); await p.keyboard.up('w'); ok('W walks forward', await p.evaluate(z => COLD.s.P.z < z - 1.5, z0));
   await p.keyboard.press('c'); await step(0.3); ok('C sneaks', await p.evaluate(() => COLD.s.P.sneak));
-  await p.evaluate(() => { const { P, guards: [g] } = COLD.s; g.x = 33; g.z = 39; g.face = 0; g.wait = 9; P.x = 33; P.z = 37.8; P.yaw = Math.PI; }); await step(0.1); await shot('takedown'); await p.keyboard.press('e'); await step(0.7); await shot('takedown2'); await step(0.8); ok('E subdues from behind', await p.evaluate(() => COLD.s.guards[0].down));
+  await p.evaluate(() => { const { P, guards: [g] } = COLD.s; g.x = 33; g.z = 39; g.face = 0; g.wait = 9; P.x = 33; P.z = 37.8; P.yaw = Math.PI; }); await step(0.1); await shot('takedown'); await p.keyboard.press('e'); await step(0.7); await shot('takedown2'); await step(1.1); ok('E subdues from behind', await p.evaluate(() => COLD.s.guards[0].down));
   await p.keyboard.down('f'); await p.keyboard.down('s'); await step(1); await p.keyboard.up('f'); await p.keyboard.up('s'); ok('F drags', await p.evaluate(() => Math.hypot(COLD.s.guards[0].x - 33, COLD.s.guards[0].z - 39) > 0.4));
   await p.evaluate(() => { const { P, guards } = COLD.s, g = guards[1]; P.sneak = false; P.x = 45; P.z = 47; P.yaw = 0; P.pitch = 0; g.x = 45; g.z = 41; g.face = 0; g.wait = 20; g.path = null; g.st = 0; }); await step(2.5); await shot('hunted'); ok('guard spots and hunts', await p.evaluate(() => COLD.s.total.spotted === 1 && COLD.s.G.level === 3)); await step(12); ok('gunfire can down Boone', await p.evaluate(() => COLD.s.P.hp < 60));
   }
@@ -27,11 +27,14 @@ const { chromium } = require('playwright'), path = require('path'), out = proces
   await p.evaluate(() => { const { P, guards: [g] } = COLD.s; for (let k = 0; k < 6; k++) { COLD.step(1 / 60); Input.lookX = Input.lookY = 0; } P.yaw = Math.atan2(-(g.x - P.x - 0.55), -(g.z - P.z)); P.pitch = 0; }); await step(0.1); await shot('aim');
   await p.evaluate(() => { const { P, guards: [g] } = COLD.s; for (let k = 0; k < 20; k++) { const c = COLD.cam(); P.yaw = Math.atan2(-(g.x - c.x), -(g.z - c.z)); P.pitch = Math.atan2(c.y - 1.68, Math.hypot(g.x - c.x, g.z - c.z)); COLD.step(1 / 60); } Input.press('use'); }); await step(0.3); await p.mouse.up({ button: 'right' }); ok('head dart sleeps guard', await p.evaluate(() => COLD.s.guards[0].down && COLD.s.P.dart === 7));
   await tp(5, 41.2); await p.keyboard.press('Space'); await step(0.2); await shot('cover');
-  await tp(29, 15); await step(0.2); ok('key picked up', await p.evaluate(() => COLD.s.G.key)); await tp(26, 3); await step(0.2); await shot('gate'); await p.keyboard.press('e'); await step(0.1); ok('gate leads to mission 2', await till(1));
+  await tp(29, 15); await step(0.2); ok('key picked up', await p.evaluate(() => COLD.s.G.key)); await p.evaluate(() => { const { W, P } = COLD.s; P.x = W.panels[0].x; P.z = W.panels[0].z; }); await p.keyboard.down('e'); await step(2.4); await p.keyboard.up('e'); ok('siren jammed', await p.evaluate(() => COLD.s.G.panels.length === 1)); await tp(26, 3); await step(0.2); await shot('gate'); await p.keyboard.press('e'); await step(0.1); ok('gate leads to mission 2', await till(1));
   }
   if (run('yard')) {
   // The gun must be on screen and fire from its muzzle even without aiming first
   await go(0); await quiet(); await step(0.3); await p.evaluate(() => { COLD.s.P.dart0 = COLD.s.P.dart; Input.press('use'); }); await step(0.27); await shot('hipfire'); ok('firing without aiming raises the gun', await p.evaluate(() => COLD.s.P.h.gun.visible && COLD.s.P.h.aim > 0.5 && COLD.s.P.dart === COLD.s.P.dart0 - 1));
+  }
+  if (run('pad')) {
+  await go(0); await quiet(); await p.evaluate(() => { const { W, P, G } = COLD.s, i = W.items.find(i => i.kind === 'file'); G.cps.clear(); P.x = i.x; P.z = i.z; COLD.step(1 / 30, 3); }); const one = await p.evaluate(() => COLD.s.total.files); await tp(29, 15); await step(0.2); await p.evaluate(() => COLD.begin(0, COLD.s.G.cp)); await till(0); ok('files are kept once across a checkpoint', one === 1 && await p.evaluate(() => COLD.s.total.files === 1 && COLD.s.W.items.filter(i => i.kind === 'file').length === 1));
   }
   if (run('hall')) {
   await go(0); await quiet(); await p.evaluate(() => { const { P, W } = COLD.s; P.x = 24; P.z = 39; P.yaw = 0; P.pitch = 0.3; P.gear = 2; COLD.step(1 / 30); Input.press('use'); COLD.step(1 / 30, 60); }); ok('thrown smoke makes a cloud', await p.evaluate(() => COLD.s.smokes.length === 1)); await shot('smoke'); await step(9); ok('smoke clears', await p.evaluate(() => !COLD.s.smokes.length));

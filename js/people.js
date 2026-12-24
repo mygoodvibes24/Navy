@@ -66,9 +66,10 @@ window.People = (() => {
     const zc = sp('spine_02').z, canvas = D.mats.vest, dark = mat('#1d1d1f', 0.6);
     if (kind !== 'okafor') {
       const front = zc + 0.178, belt = on('pelvis', part(new T.TorusGeometry(0.165, 0.021, 6, 28), dark, 0, 0, 0, Math.PI / 2), 0, wa - 0.055, zc + 0.012); belt.scale.set(1.05, 0.8, 1.6);
-      for (const x of [-0.105, 0, 0.105]) on('spine_01', part(rounded(0.088, 0.125, 0.05, 0.012), canvas), x, wa + 0.09, front + (x ? -0.012 : 0.006)); for (const s of [-1, 1]) on('pelvis', part(rounded(0.05, 0.12, 0.09, 0.012), canvas), s * 0.185, wa - 0.075, zc + 0.02);
+      for (const x of [-0.105, 0, 0.105]) on('spine_01', part(rounded(0.088, 0.125, 0.05, 0.012), canvas), x, wa + 0.09, front + (x ? -0.012 : 0.006)); for (const s of [-1, 1]) if (kind !== 'boone' || s > 0) on('pelvis', part(rounded(0.05, 0.12, 0.09, 0.012), canvas), s * 0.185, wa - 0.075, zc + 0.02);
     }
     if (kind === 'boone') {
+      const hs = on('pelvis', part(rounded(0.05, 0.17, 0.075, 0.012), dark), -0.205, wa - 0.15, zc + 0.02); hs.rotation.x = 0.05;
       on('spine_03', part(rounded(0.25, 0.32, 0.12, 0.035), canvas), 0, wa + 0.26, zc - 0.185); on('spine_03', part(rounded(0.18, 0.12, 0.05, 0.02), mat('#6e5f3e')), 0, wa + 0.2, zc - 0.26); on('spine_03', part(C(0.055, 0.27), mat('#514a35')), 0, wa + 0.45, zc - 0.17).rotation.z = Math.PI / 2;
       const la = new T.Group(); la.add(part(C(0.026, 0.05), dark, 0, 0, 0, Math.PI / 2), part(C(0.021, 0.006), new T.MeshBasicMaterial({ color: '#ffb04a' }), 0, 0, 0.027, Math.PI / 2)); on('spine_03', la, 0.115, wa + 0.33, zc + 0.15);
     } else if (kind.startsWith('guard')) {
@@ -105,20 +106,20 @@ window.People = (() => {
     }
     // clavicles, then the weapon, then hands on the weapon
     const chest = h.q[R.ix('spine_03')], cp = h.w[R.ix('spine_03')], at = (x, y, z) => V(x, y, z).applyQuaternion(chest).add(cp); for (const n of ['l', 'r']) setB(h, 'clavicle_' + n, chest.clone().multiply(rot(0, 0, R.limb[n].side * (0.05 + aim * 0.05 + grab * 0.1))));
-    const swing = n => { const d = R.limb[n].side, w = sway * d * -1; return V(d * L(0.27, 0.23, run) + d * c * 0.03, py + L(-0.1, 0.13, run) + Math.abs(w) * 0.05 * go + c * 0.02, 0.05 + w * go * L(0.17, 0.3, run) + c * 0.2 + run * 0.09); };
+    const swing = n => { const d = R.limb[n].side, w = sway * d * -1; return V(d * L(0.265, 0.23, run) + d * c * 0.02, py + L(-0.1, 0.13, run) + Math.abs(w) * 0.05 * go + c * 0.2, 0.05 + w * go * L(L(0.2, 0.08, c), 0.3, run) + c * 0.19 + run * 0.09); };
     const hands = {}, sh = h.w[R.ix('neck_01')]; let sup = 1;
     if (h.gun) {
       const gp = V(), gq = Q(), pit = o.pitch || 0; if (o.rifle) { if (aim > 0.5) { const e = rot(pit, 0, 0); gp.set(-0.105, sh.y + 0.005, sh.z + 0.2); gq.copy(e); } else { gp.copy(at(-0.13, -0.055 - run * 0.02, 0.21)); gq.copy(rot(L(0.55, 0.15, run) + Math.sin(h.t * 1.7) * 0.01, L(0.95, 0.8, run), 0)); } }
       else if (aim > 0.5) { const e = V(0, 0, 0.57).applyQuaternion(rot(pit, 0, 0)); gp.set(-0.045, sh.y + 0.02, sh.z).add(e); gq.copy(rot(pit, 0, 0)); }
-      else if (run > 0.5) { gp.copy(swing('r')).add(V(0.015, 0, 0.09)); gq.copy(rot(0.5, 0.15, 0)); sup = 0; } else { gp.copy(at(-0.035, -0.07 - wall * 0.02 + c * 0.05, 0.335 - c * 0.02)); gq.copy(rot(wall ? -0.9 : 0.62 - c * 0.22, 0.22, 0)); if (wall) gp.copy(at(-0.09, 0.05, 0.24)); }
+      else { const pq = h.q[pi]; gp.copy(V(-0.212, -0.075, 0.005).applyQuaternion(pq).add(h.w[pi])); gq.copy(pq).multiply(rot(1.5 - c * 0.35, 0, -0.06)); sup = 0; } // holstered on the right hip
       gp.z -= h.kick * 0.07; gp.y += h.kick * 0.025; gq.multiply(rot(-h.kick * (o.rifle ? 0.1 : 0.42), 0, 0)); if (h.gun.slide) h.gun.slide.position.z = -Math.max(0, h.kick - 0.35) * 0.055;
-      if (o.fresh) { h.gp.copy(gp); h.gq.copy(gq); } h.gp.lerp(gp, k(aim > 0.02 && aim < 0.98 ? 16 : 26)); h.gq.slerp(gq, k(20)); h.sup = L(h.sup === undefined ? 1 : h.sup, sup * (1 - thr) * (1 - grab) * (1 - held), k(12));
+      if (o.fresh || (!o.rifle && aim < 0.06)) { h.gp.copy(gp); h.gq.copy(gq); } h.gp.lerp(gp, k(aim > 0.02 && aim < 0.98 ? 16 : 26)); h.gq.slerp(gq, k(20)); h.sup = L(h.sup === undefined ? 1 : h.sup, sup * (1 - thr) * (1 - grab) * (1 - held), k(12));
       const loose = Math.max(low, held * 0.999); h.gun.visible = kindShow(h, o); h.gun.position.copy(h.gp); h.gun.quaternion.copy(h.gq); if (loose > 0.02 && o.rifle) { h.gun.position.lerp(V(-0.45, 0.05, 0.25), sm(cl(loose * 1.5))); h.gun.quaternion.slerp(rot(0, 0.7, 1.5), sm(cl(loose * 1.5))); }
       const fw = V(0, 0, 1).applyQuaternion(h.gq), lf = V(1, 0, 0).applyQuaternion(h.gq), gu = V(0, 1, 0).applyQuaternion(h.gq), pt = v => v.clone().applyQuaternion(h.gq).add(h.gp); hands.r = { f: fw.clone().multiplyScalar(0.9).addScaledVector(gu, -0.42).normalize(), n: lf.clone(), p: pt(h.gun.grip.r), curl: 1.15 };
       hands.l = o.rifle ? { f: lf.clone().multiplyScalar(-0.75).addScaledVector(fw, 0.6).addScaledVector(gu, 0.25).normalize(), n: gu.clone(), p: pt(h.gun.grip.l), curl: 0.85 } : { f: fw.clone().multiplyScalar(0.95).addScaledVector(gu, -0.2).addScaledVector(lf, -0.25).normalize(), n: lf.clone().negate(), p: pt(h.gun.grip.l), curl: 1.05 };
     }
     for (const n of ['r', 'l']) {
-      const m = R.limb[n], H = hands[n], free = swing(n); let w = H ? (n === 'l' ? h.sup : 1 - Math.max(grab, held)) * (1 - low) : 0; const tgt = free.clone(); let ff = null, nn = null, curl = 0.45 + run * 0.6;
+      const m = R.limb[n], H = hands[n], free = swing(n); let w = H ? (n === 'l' ? h.sup : (1 - Math.max(grab, held)) * (o.rifle ? 1 : sm(cl(aim * 5)))) * (1 - low) : 0; const tgt = free.clone(); let ff = null, nn = null, curl = 0.45 + run * 0.6 + c * 0.45;
       const pole = V(m.side * L(0.5, 0.75, aim), -0.75 - run * 0.1, -0.55 - run * 0.8); if (H) { const wr = H.p.clone().addScaledVector(H.f, -m.palm * 0.86).addScaledVector(H.n, -0.028); tgt.lerp(wr, w); if (w > 0.5) { ff = H.f; nn = H.n; curl = H.curl; } }
       if (thr && n === 'l') { const a = L(-1.9, 1.1, thr); tgt.lerp(V(0.27, sh.y + 0.02 + Math.cos(a * 0.8) * 0.28, sh.z + Math.sin(a) * 0.42), 1); curl = thr > 0.6 ? 0.1 : 1; }
       if (grab > 0.01) { const a = o.drag ? V(m.side * 0.13, py + 0.02, 0.44) : n === 'l' ? V(-0.09, sh.y - 0.06, 0.46) : V(-0.1, sh.y - 0.14, 0.2); if (o.grip) a.copy(o.grip[n]); tgt.lerp(a, grab); if (grab > 0.5) { ff = null; curl = o.drag ? 1.3 : 1.05; } }
@@ -129,7 +130,7 @@ window.People = (() => {
     }
     ez('lift', o.lifted ? 1 : 0, 7); h.tilt.rotation.x = -(1.5 - 0.42 * h.lift) * sm(cl(h.low * 1.7 - 0.7)); h.tilt.position.y = 0.13 * sm(cl(h.low * 1.7 - 0.7)); h.tilt.position.z = 0.75 * sm(cl(h.low * 1.7 - 0.7));
   }
-  const kindShow = (h, o) => h.kind !== 'boone' || !(o.grab > 0.3 && !o.drag) ;
+  const kindShow = () => true;
   const muzzle = h => h.gun.localToWorld(h.gun.muzzle.clone());
   return { load, human, pose, muzzle, rounded, part };
 })();

@@ -32,6 +32,7 @@ Keyboard and mouse, controller, and touch are all live at once. Turn the on-scre
 - `js/people.js` - characters, their animation, and the weapons
 - `js/view.js` - surface textures, glow, colour and resolution scaling
 - `js/audio.js`, `js/input.js` - sound and music, controls
+- `tools/menu_art.js` - shoots the menu pictures `assets/menu.jpg` and `assets/menu-tall.jpg`
 - `tools/build_people.py` - builds the character files in `assets/people`
 - `tests/play.js` - automated playthrough (`node tests/play.js`, needs Playwright)
 
@@ -39,6 +40,7 @@ Keyboard and mouse, controller, and touch are all live at once. Turn the on-scre
 
 - Three.js, MIT licence (`assets/three-LICENSE.txt`)
 - Body, clothing and hair base meshes: MakeHuman and MPFB, CC0
+- Spoken lines: made with the Kokoro voice model, Apache 2.0 (`tools/build_voices.py`)
 - Concrete, metal, asphalt and wood surfaces: Poly Haven, CC0
 
 Story, levels, weapons, animation, music and sound effects were made for this game.

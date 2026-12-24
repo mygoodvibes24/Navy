@@ -37,7 +37,7 @@ window.Input = (() => {
   const PADMAP = ['act', 'sneak', 'cover', 'dragtap', 'prev', 'next', '', 'use', 'radio', 'pause', '', '', 'g0', 'g2', 'g3', 'g1'];
   const dz = v => Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84;
   function menuPad(b, dy) {
-    const list = [...document.querySelectorAll('.screen:not([hidden]) button:not([hidden])')]; if (!list.length) return;
+    const list = [...document.querySelectorAll('.screen:not([hidden]) button:not([hidden])')]; if (!list.length) { if ((b(0) && !padOld[0]) || (b(9) && !padOld[9])) hit.skip = true; return; }
     let i = list.indexOf(document.activeElement); const now = performance.now(), d = b(12) ? -1 : b(13) ? 1 : dy < -0.5 ? -1 : dy > 0.5 ? 1 : 0;
     if (d && now > navT) { navT = now + 220; i = (i + d + list.length) % list.length; list[i].focus(); } if (!d) navT = 0;
     if (b(0) && !padOld[0]) (i < 0 ? list[0] : list[i]).click();

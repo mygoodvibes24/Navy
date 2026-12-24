@@ -88,6 +88,16 @@ window.Snd = (() => {
     item() { tone(523, ac.currentTime, 0.1, 0.12, 'triangle'); tone(784, ac.currentTime + 0.09, 0.2, 0.12, 'triangle'); },
     save() { tone(392, ac.currentTime, 0.3, 0.1); tone(587, ac.currentTime + 0.12, 0.4, 0.1); }
   };
-  return { init, tick, mute() { muted = !muted; if (out) out.gain.value = muted ? 0 : 0.7; return muted; },
+  // Spoken lines: assets/voice/<key>.mp3, with lengths listed in lines.json
+  let lens = {}, talking = null; const clips = {}, key = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
+  const ready = fetch('assets/voice/lines.json').then(r => r.json()).then(j => { lens = j; }).catch(() => {});
+  const clip = k => clips[k] = clips[k] || fetch('assets/voice/' + k + '.mp3').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).catch(() => { delete clips[k]; });
+  // Starts a line and returns its length in seconds, or 0 when there is no recording
+  function voice(text, radio, at) {
+    const k = key(text), n = lens[k]; if (!n) return 0; if (!ac) return n; const mine = at ? {} : talking = {};
+    if (!at) quiet(); if (!at) talking = mine; clip(k).then(b => { if (!b || muted || (!at && talking !== mine)) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = at ? at.v * 0.9 : 1.15; let o = s; if (radio) { const h = ac.createBiquadFilter(), l = ac.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = 420; l.type = 'lowpass'; l.frequency.value = 3300; s.connect(h).connect(l); o = l; } if (at && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = at.p; o.connect(p); o = p; } o.connect(g).connect(at ? fxBus : out); s.start(); mine.s = s; if (!at) { music.gain.setTargetAtTime(0.24, ac.currentTime, 0.15); s.onended = () => { if (talking === mine) music.gain.setTargetAtTime(0.5, ac.currentTime, 0.5); }; } }); return n;
+  }
+  function quiet() { if (talking && talking.s) try { talking.s.stop(); } catch (e) {} talking = null; if (ac) music.gain.setTargetAtTime(0.5, ac.currentTime, 0.4); }
+  return { init, tick, voice, quiet, ready, key, preload: l => { if (ac) for (const t of l) if (lens[key(t)]) clip(key(t)); }, mute() { muted = !muted; if (out) out.gain.value = muted ? 0 : 0.7; return muted; },
     play(n, v, at) { if (!ac || muted) return; if (at) { const g = ac.createGain(); g.gain.value = at.v; if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = at.p; g.connect(p).connect(fxBus); } else g.connect(fxBus); bus = g; } fx[n](v || 0); bus = null; } };
 })();

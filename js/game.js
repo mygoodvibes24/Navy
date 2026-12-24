@@ -3,7 +3,7 @@
   const T = THREE, $ = id => document.getElementById(id), { human, pose } = People, V = (x, y, z) => new T.Vector3(x, y, z), sph = new T.SphereGeometry(1, 16, 12);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), rnd = n => Math.random() * n;
   const R = View.init($('view')), cam = new T.PerspectiveCamera(60, 1, 0.08, 480), bar0 = $('loadbar'), prog = [0, 0], step0 = (i, v) => { prog[i] = v; bar0.style.width = (prog[0] + prog[1]) * 50 + '%'; };
-  try { await Promise.all([View.load(v => step0(0, v)), People.load(['boone', 'guard', 'guard2', 'tanner'], v => step0(1, v))]); } catch (e) { $('loadtext').textContent = 'The game files did not load. Check your connection and refresh.'; throw e; }
+  try { await Promise.all([View.load(v => step0(0, v)), People.load(['boone', 'guard', 'guard2', 'tanner'], v => step0(1, v)), Snd.ready]); } catch (e) { $('loadtext').textContent = 'The game files did not load. Check your connection and refresh.'; throw e; }
   const size = () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
   // Muzzle flash, impact and smoke pictures
   const puffT = View.canvas(128, 128, (g, w) => { for (let i = 0; i < 26; i++) { const x = 64 + (Math.random() - 0.5) * 56, y = 64 + (Math.random() - 0.5) * 56, q = g.createRadialGradient(x, y, 1, x, y, 30); q.addColorStop(0, 'rgba(255,255,255,.16)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, w, w); } }), flashT = View.canvas(128, 128, g => { g.translate(64, 64); g.fillStyle = '#fff'; for (let i = 0; i < 9; i++) { g.rotate(0.7 + Math.random() * 0.3); g.beginPath(); g.moveTo(-5, 0); g.lineTo(0, -30 - Math.random() * 30); g.lineTo(5, 0); g.fill(); } const q = g.createRadialGradient(0, 0, 1, 0, 0, 28); q.addColorStop(0, '#fff'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(-64, -64, 128, 128); });
@@ -41,11 +41,46 @@
   // Patrol wedge drawn on the floor in front of each guard
   function wedgeInit() { for (const g of [...guards, ...W.cams]) { const b = new T.BufferGeometry(); b.setAttribute('position', new T.BufferAttribute(new Float32Array(19 * 3), 3)); const ix = []; for (let i = 1; i < 18; i++) ix.push(0, i + 1, i); b.setIndex(ix); g.wedge = new T.Mesh(b, new T.MeshBasicMaterial({ color: COL[0], transparent: true, opacity: 0.14, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 })); g.wedge.frustumCulled = false; W.scene.add(g.wedge); } }
 
+  // ---------- cutscenes ----------
+  // Each shot: [speaker, line, camera(k 0..1), setup]. Shots last as long as the spoken line.
+  const orbit = (o, a, d, y, Y, fov, side = 0) => { const f = o.face + a; return [o.x + Math.sin(f) * d + Math.cos(f) * side, y, o.z + Math.cos(f) * d - Math.sin(f) * side, o.x, Y, o.z, fov]; }, mix = (a, b, k) => a + (b - a) * (k * k * (3 - 2 * k));
+  const SCENES = {
+    0: () => [
+      ['OKAFOR', 'Kessari Dam, nineteen seventy-nine. Nine thousand people sleep in the valley below it.', k => [mix(34, 28, k), mix(15, 9, k), 47, 28, mix(11, 13, k), 0, 60]],
+      ['OKAFOR', LEVELS[0].radio[0][1], k => orbit(guards[1], mix(1, 0.5, k), mix(4.6, 3.2, k), 1.1, 1.25, 44), () => { guards[1].wait = 99; }],
+      ['BOONE', LEVELS[0].radio[1][1], k => orbit(P, mix(0.75, 0.35, k), mix(2.4, 1.5, k), 1.55, 1.52, 40)]],
+    1: () => [
+      ['OKAFOR', LEVELS[1].radio[0][1], k => [mix(8, 22, k), mix(7, 5.4, k), 32, mix(20, 34, k), 2, 38, 58]],
+      ['BOONE', LEVELS[1].radio[1][1], k => orbit(P, mix(-0.7, -0.4, k), mix(2.2, 1.5, k), 1.5, 1.52, 40)]],
+    2: () => { const b = guards.find(g => g.boss); b.wait = 99; b.face = 0.4; b.x = 51; b.z = 14.6; return [
+      ['TANNER', LEVELS[2].radio[0][1], k => orbit(b, mix(0.9, 0.35, k), mix(4.2, 1.9, k), mix(0.8, 1.55, k), 1.5, 42)],
+      ['BOONE', LEVELS[2].radio[1][1], k => orbit(P, mix(0.7, 0.4, k), mix(2.3, 1.5, k), 1.5, 1.52, 40)],
+      ['TANNER', LEVELS[2].radio[2][1], k => orbit(b, mix(-0.3, -0.5, k), mix(1.5, 1.25, k), 1.6, 1.62, 38)]]; },
+    end: () => { const b = guards.find(g => g.boss); P.grab = null; P.body = null; P.kneel = true; P.sneak = true; const a = b.face; P.x = b.x + Math.sin(a - 1.57) * 0.95; P.z = b.z + Math.cos(a - 1.57) * 0.95; W.resolve(P, 0.36); P.face = Math.atan2(b.x - P.x, b.z - P.z); return [
+      ['BOONE', 'I went back for you twice. This makes three.', k => orbit(P, mix(0.9, 0.6, k), mix(2.6, 1.9, k), 1.15, 1, 42)],
+      ['TANNER', 'You always were stubborn, Isaiah.', k => orbit(P, mix(-0.8, -0.5, k), 2.4, 1.3, 0.7, 40)],
+      ['BOONE', 'Come on, Roy. Let us go home.', k => orbit(P, 2.6, mix(3, 6, k), mix(1.5, 3.2, k), 1.1, 50)],
+      ['OKAFOR', 'Manual release is safe. The gates are holding. The valley never knew you were there.', k => [W.X / 2 + mix(6, -6, k), mix(9, 15, k), W.Z + 14, W.X / 2, 3, 6, 55]]]; }
+  };
+  let scene = null;
+  function play(id, done) { const list = SCENES[id](); scene = { list, i: -1, t: 0, len: 0, done }; mode = 'scene'; Input.clear(); lines = []; lineT = 0; $('radio').hidden = true; for (const g of [...guards, ...W.cams]) { g.wedge.visible = false; if (g.mark) g.mark.visible = false; } document.body.classList.add('cine'); Snd.preload(list.map(s => s[1])); $('skip').textContent = Input.device === 'touch' ? 'Tap to skip' : Input.device === 'pad' ? 'A to skip' : 'Space to skip'; nextShot(); }
+  function nextShot() { const s = scene.list[++scene.i]; if (!s) return endScene(); scene.t = 0; if (s[3]) s[3](); scene.len = Math.max(2.6, (Snd.voice(s[1], s[0] === 'OKAFOR') || 1.4 + s[1].length * 0.05) + 0.7); $('subwho').textContent = s[0]; $('subtext').textContent = s[1]; }
+  function endScene() { const d = scene.done; scene = null; Snd.quiet(); document.body.classList.remove('cine'); P.cy = 0; W.rim.distance = 6; W.rim.intensity = 6; for (const g of guards) g.wait = Math.min(g.wait, 1); d(); }
+  function runScene(dt) {
+    if (scene.t + scene.i > 0.3 && Input.hit('skip')) return endScene(); if ((scene.t += dt) >= scene.len) { nextShot(); if (!scene) return; }
+    G.t += dt; W.update(dt, G.t, 0, P); View.setHurt(0); fx = fx.filter(e => { e.t += dt; e.up(Math.min(1, e.t / e.len)); if (e.t < e.len) return true; W.scene.remove(e.o); return false; });
+    P.h.g.position.set(P.x, 0, P.z); P.h.g.rotation.y = P.face; pose(P.h, dt, { speed: 0, crouch: P.kneel }); const said = scene.list[scene.i][0];
+    for (const g of guards) { if (g.st === 0 && !g.down && g.wait < 50) enemy(g, dt); else { g.h.g.visible = true; g.h.g.position.set(g.x, 0, g.z); g.h.g.rotation.y = g.face; pose(g.h, dt, { speed: 0, rifle: true, down: g.down ? 1 : 0, look: Math.sin(G.t * 0.8) * 0.15 }); } g.wedge.visible = g.mark.visible = false; g.h.g.visible = true; } for (const c of W.cams) c.wedge.visible = false;
+    const c = scene.list[scene.i][2](clamp(scene.t / scene.len, 0, 1)); cam.position.set(c[0], c[1], c[2]); cam.fov = c[6] + (cam.aspect < 1 ? 14 : 0); cam.updateProjectionMatrix(); cam.lookAt(c[3], c[4], c[5]); const near = said === 'BOONE' || said === 'TANNER' || c[1] < 2; if (near) { const dx = c[0] - c[3], dz = c[2] - c[5]; W.rim.position.set(c[3] + dx * 0.8 + dz * 0.5, 2.3, c[5] + dz * 0.8 - dx * 0.5); } W.rim.intensity = near ? 9 : 0; W.rim.distance = 9;
+    for (const m of P.h.meshes) m.material.opacity = 1; Snd.tick(G.def.boss ? 1 : 0, 0.02, G.def.kind);
+  }
+  addEventListener('pointerdown', () => { if (mode === 'scene') Input.press('skip'); }); addEventListener('keydown', e => { if (mode === 'scene' && !e.repeat && /^(Space|Enter|Escape|KeyE)$/.test(e.code)) { e.preventDefault(); Input.press('skip'); } });
+
   // ---------- radio ----------
   const say = list => { lines.push(...list); };
   function radio(dt) {
     if (lineT > 0) { lineT -= dt; if (lineT <= 0) $('radio').hidden = true; return; }
-    const l = lines.shift(); if (!l) return; Snd.play('radio'); $('radio').hidden = false; $('who').textContent = l[0]; $('said').textContent = l[1]; $('face').src = 'assets/faces/' + l[0].toLowerCase() + '.jpg'; lineT = 2 + l[1].length * 0.045;
+    const l = lines.shift(); if (!l) return; Snd.play('radio'); $('radio').hidden = false; $('who').textContent = l[0]; $('said').textContent = l[1]; $('face').src = 'assets/faces/' + l[0].toLowerCase() + '.jpg'; lineT = Snd.voice(l[1], l[0] !== 'BOONE') + 0.5; if (lineT < 1) lineT = 2 + l[1].length * 0.045;
   }
   let toastT = 0; function toast(s) { $('toast').textContent = s; $('toast').classList.add('on'); toastT = 2.4; }
 
@@ -151,14 +186,14 @@
   }
   function bossHit(g) {
     const n = ++G.bossHits; if (n < 3) { toast(n === 1 ? 'HE BREAKS FREE' : 'STILL STANDING'); cloud(g.x, g.z); shake = 0.25; const far = [...g.route].sort((a, b) => dist(b, P) - dist(a, P))[0]; g.run = far; g.safe = 3; g.st = 0; g.sus = 0; g.path = null; G.flare = 5; say(n === 1 ? [['TANNER', 'Good. Still not good enough.'], ['BOONE', 'I am not here to beat you, Roy. I am here to stop you.'], ['OKAFOR', 'He is throwing flares. Keep out of the red light.']] : [['TANNER', 'You left me in that river!'], ['BOONE', 'I never stopped looking. One more, Roy. Then we go home.']]); G.taunt = 30; ['dress', 'smoke'].forEach((k, i) => { const q = { x: P.x + (i ? 0.7 : -0.7), z: P.z + 0.5 }; W.resolve(q, 0.3); W.items.push(W.item(k, q.x, q.z)); }); save(); }
-    else { sleep(g, 1e9); guards.forEach(o => { o.st = 0; o.sus = 0; o.last = null; }); mode = 'end'; after = [6.5, win]; lines = []; lineT = 0; say([['BOONE', 'I went back for you twice. This makes three.'], ['OKAFOR', 'Manual release is safe. The gates are holding.']]); }
+    else { sleep(g, 1e9); guards.forEach(o => { o.st = 0; o.sus = 0; o.last = null; }); mode = 'end'; after = [2.2, () => play('end', win)]; lines = []; lineT = 0; }
   }
   function flare() { const a = rnd(6.28), q = { x: P.x + Math.cos(a) * 4, z: P.z + Math.sin(a) * 4 }; W.resolve(q, 0.4); q.x = clamp(q.x, 3, W.X - 3); q.z = clamp(q.z, 3, W.Z - 3); W.flares.push(q); const o = new T.Group(), l = new T.PointLight('#ff4a2c', 15, 12, 1.5), c = new T.Mesh(sph, new T.MeshBasicMaterial({ color: new T.Color(14, 3, 1.5) })); c.scale.setScalar(0.07); l.position.y = 0.6; o.add(l, c); o.position.set(q.x, 7, q.z); W.scene.add(o); Snd.play('flare', 0, pan(q)); fx.push({ o, t: 0, len: 9, up(f) { o.position.y = Math.max(0.12, 7 - f * 60); l.intensity = 15 * Math.min(1, (1 - f) * 6) * (0.8 + rnd(0.35)); }, end() { W.flares = W.flares.filter(e => e !== q); } }); }
   function sleep(g, t) { g.down = true; g.sleepT = t; g.st = 0; g.sus = 0; g.dose = 0; g.path = null; g.found = false; total.downs++; Snd.play('grab'); }
 
   // ---------- guards ----------
   function investigate(g, x, z) { if (g.st === 3) return; if (g.st === 0) { Snd.play('curious', 0, pan(g)); bark(g, 'curious'); } g.fix = null; g.st = Math.max(g.st, 1); g.last = { x, z }; g.path = null; g.timer = g.st === 2 ? 12 : 3.5; }
-  let barkT = 0; function bark(g, kind) { if (clock < barkT || dist(g, P) > 24 || g.boss) return; barkT = clock + 2.2; const l = BARKS[kind]; $('bark').textContent = l[l.length * Math.random() | 0]; $('bark').classList.add('on'); G.barkT = 1.8; Snd.play('bark', { curious: 0, lost: 0.3, hunt: 1, body: 0.7 }[kind], pan(g)); }
+  let barkT = 0; function bark(g, kind) { if (clock < barkT || dist(g, P) > 24 || g.boss) return; barkT = clock + 2.2; const l = BARKS[kind]; const word = l[l.length * Math.random() | 0]; $('bark').textContent = word; const spoke = Snd.voice(word, false, pan(g)); $('bark').classList.add('on'); G.barkT = 1.8; if (!spoke) Snd.play('bark', { curious: 0, lost: 0.3, hunt: 1, body: 0.7 }[kind], pan(g)); }
   function hunt(g, call) { g.flank = 0; if (g.st !== 3) bark(g, 'hunt'); if (g.st !== 3 && !G.hunted) { G.hunted = true; total.spotted++; Snd.play('spotted'); shake = 0.12; } g.st = 3; g.lost = 0; g.sus = 1; g.path = null; g.last = { x: P.x, z: P.z }; if (call) for (const o of guards) if (o !== g && !o.down && dist(o, g) < 19 && o.st < 3) { o.st = 2; o.last = { x: P.x, z: P.z }; o.path = null; o.timer = 14; o.sus = 0.6; } }
   // One rule for both what a guard sees and the cone drawn on the ground
   const reach = g => (g.st === 3 ? 20 : 15 * (0.36 + 0.64 * P.vis) * (P.low ? 0.72 : 1)) * (g.boss ? 1.12 : 1);
@@ -208,12 +243,12 @@
   function begin(n, cp) {
     if (!cp) { $('cardN').textContent = 'Mission ' + (n + 1); $('cardT').textContent = LEVELS[n].name; $('cardP').textContent = LEVELS[n].place; }
     const kit = P && G && !cp && n === G.n + 1 ? { dart: Math.max(8, P.dart), smoke: Math.max(1, P.smoke), dress: Math.max(1, P.dress) } : null; screen(cp ? null : 'card'); mode = 'load';
-    setTimeout(() => { load(n, cp); if (kit) Object.assign(P, kit); G.kit = kit; frameCam(1); View.draw(W.scene, cam); after = [cp ? 0.05 : 2.2, () => { screen(null); mode = 'play'; Input.clear(); $('lock').hidden = Input.device !== 'keys' || !!document.pointerLockElement; if (!cp) say(LEVELS[n].radio); }]; }, 60);
+    setTimeout(() => { load(n, cp); if (kit) Object.assign(P, kit); G.kit = kit; frameCam(1); View.draw(W.scene, cam); after = [cp ? 0.05 : 2.2, () => { screen(null); mode = 'play'; Input.clear(); $('lock').hidden = Input.device !== 'keys' || !!document.pointerLockElement; if (!cp) { const rest = LEVELS[n].radio.slice(n === 2 ? 3 : 2); play(n, () => { mode = 'play'; Input.clear(); frameCam(1); say(rest); }); } }]; }, 60);
   }
   const retry = () => { const cp = G.cp; if (cp) return begin(G.n, cp); total = { ...G.start }; begin(G.n); };
-  function win() { if (document.exitPointerLock) document.exitPointerLock(); const s = total.spotted, r = s === 0 ? 'GHOST' : s < 3 ? 'SHADOW' : s < 7 ? 'OPERATOR' : 'LOUD', m = Math.floor(total.time / 60), q = Math.floor(total.time % 60); $('rank').textContent = r; $('stats').innerHTML = [['Time', m + ':' + String(q).padStart(2, '0')], ['Times spotted', s], ['Takedowns', total.downs], ['Tanner files', (total.files || 0) + ' / 6']].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join(''); screen('win'); }
+  function win() { Snd.quiet(); if (document.exitPointerLock) document.exitPointerLock(); const s = total.spotted, r = s === 0 ? 'GHOST' : s < 3 ? 'SHADOW' : s < 7 ? 'OPERATOR' : 'LOUD', m = Math.floor(total.time / 60), q = Math.floor(total.time % 60); $('rank').textContent = r; $('stats').innerHTML = [['Time', m + ':' + String(q).padStart(2, '0')], ['Times spotted', s], ['Takedowns', total.downs], ['Tanner files', (total.files || 0) + ' / 6']].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join(''); screen('win'); }
   function screen(id) { for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id; document.body.classList.toggle('ingame', !id); if (id && id !== 'card') mode = id; if (Input.device === 'pad' && id) { const b = document.querySelector('#' + id + ' button'); if (b) b.focus(); } }
-  function menu() { total = { time: 0, spotted: 0, downs: 0 }; load(0); P.x = 20.5; P.z = 40; P.face = 0.35; guards[0].x = 25.5; guards[0].z = 31.5; $('radio').hidden = true; $('continue').hidden = !unlocked; $('continue').textContent = 'Continue: ' + LEVELS[unlocked].name; screen('menu'); }
+  function menu() { Snd.quiet(); total = { time: 0, spotted: 0, downs: 0 }; load(0); P.x = 20.5; P.z = 40; P.face = 0.35; guards[0].x = 25.5; guards[0].z = 31.5; $('radio').hidden = true; $('continue').hidden = !unlocked; $('continue').textContent = 'Continue: ' + LEVELS[unlocked].name; screen('menu'); }
   let paused = 0, red = 0; const pause = () => { if (mode !== 'play') return; paused = performance.now(); screen('pause'); if (document.pointerLockElement) document.exitPointerLock(); };
   const start = n => { Snd.init(); Input.lock(); total = { time: 0, spotted: 0, downs: 0 }; G = null; begin(n); };
   $('start').onclick = () => start(0); $('continue').onclick = () => start(unlocked);
@@ -246,7 +281,7 @@
   }
   function tick(dt) {
     clock += dt; if (after) { after[0] -= dt; if (after[0] <= 0) { const f = after[1]; after = null; f(); } }
-    if (!W || mode === 'load') return;
+    if (!W || mode === 'load') return; if (mode === 'scene') return runScene(dt);
     if (mode === 'play' || mode === 'end') {
       G.t += dt; if (mode === 'play') { total.time += dt; player(dt); } else { if (P.grab) takedown(dt); P.h.g.position.set(P.x, 0, P.z); pose(P.h, dt, { speed: 0, down: P.dead, grab: P.grab ? 1 : 0 }); }
       for (const g of guards) enemy(g, dt); for (const c of W.cams) camera(c, dt); const L = Math.max(0, ...guards.map(g => g.down ? 0 : g.st)); G.level = L; if (L < 2) G.hunted = false;
@@ -255,12 +290,10 @@
       const live = fx; fx = []; const keep = live.filter(e => { e.t += dt; e.up(Math.min(1, e.t / e.len)); if (e.t < e.len) return true; W.scene.remove(e.o); if (e.end) e.end(); return false; }); fx = keep.concat(fx);
       radio(dt); W.update(dt, G.t, roar(), P); red = Math.max(0, red - dt * 1.6); View.setHurt(Math.max(red, P.hp < 35 ? (35 - P.hp) / 60 + Math.sin(G.t * 5) * 0.06 : 0)); if (G.barkT > 0 && (G.barkT -= dt) <= 0) $('bark').classList.remove('on'); if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.remove('on');
       frameCam(dt); hud(); Snd.tick(L, G.def.kind === 'hall' ? 0.03 + roar() * 0.3 : 0.02, G.def.kind); if (mode === 'play' && Input.hit('pause')) pause(); if (Input.hit('mute')) document.querySelector('.mute').click();
-    } else if (mode === 'menu' || (mode === 'controls' && back === 'menu')) {
-      W.update(dt, clock, 0, P); View.setHurt(0); W.rim.position.set(P.x + 0.9, 2.1, P.z + 1.5); P.h.g.position.set(P.x, 0, P.z); P.h.g.rotation.y = P.face; pose(P.h, dt, { speed: 0, look: -0.25 }); const a = Math.sin(clock * 0.14) * 0.12, wide = innerWidth > innerHeight; cam.position.set(P.x + 0.75 + a * 3, 1.42, P.z + (wide ? 2.15 : 3.3)); cam.fov = 42; cam.updateProjectionMatrix(); cam.lookAt(P.x - (wide ? 0.62 : 0), wide ? 1.42 : 0.95, P.z - 0.4); for (const c of W.cams) c.wedge.visible = false; for (const g of guards) { g.wedge.visible = g.mark.visible = false; g.h.g.position.set(g.x, 0, g.z); g.h.g.rotation.y = g.id * 6; pose(g.h, dt, { speed: 0, rifle: true }); }
     }
   }
-  let prev = performance.now(); function frame(now) { requestAnimationFrame(frame); const dt = Math.min(0.05, (now - prev) / 1000); prev = now; if (window.COLD.hold) return; Input.poll(dt); tick(dt); if (W && mode !== 'load') { View.draw(W.scene, cam); View.pace(dt * 1000); } }
+  let prev = performance.now(); function frame(now) { requestAnimationFrame(frame); const dt = Math.min(0.05, (now - prev) / 1000); prev = now; if (window.COLD.hold) return; Input.poll(dt); tick(dt); if (W && mode !== 'load' && mode !== 'menu' && !(mode === 'controls' && back === 'menu')) { View.draw(W.scene, cam); View.pace(dt * 1000); } }
   // Hook used by the automated tests
-  window.COLD = { hold: false, step(dt, n = 1) { for (let i = 0; i < n; i++) { Input.poll(dt); tick(dt); } }, draw() { W.scene.updateMatrixWorld(); View.draw(W.scene, cam); }, cam: () => cam.position, camera: cam, flare, get s() { return { mode, G, W, P, guards, total, smokes }; }, begin, start, hunt, wake() { lines = []; lineT = 0; } };
+  window.COLD = { hold: false, step(dt, n = 1) { for (let i = 0; i < n; i++) { Input.poll(dt); tick(dt); } }, draw() { W.scene.updateMatrixWorld(); View.draw(W.scene, cam); }, cam: () => cam.position, camera: cam, flare, get s() { return { mode, G, W, P, guards, total, smokes }; }, begin, start, hunt, play, skip() { if (mode === 'scene') endScene(); }, wake() { lines = []; lineT = 0; } };
   menu(); $('loading').remove(); requestAnimationFrame(frame);
 })();

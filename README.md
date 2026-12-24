@@ -6,7 +6,7 @@ An original third-person stealth game for the browser. Three missions and a fina
 
 **Play:** https://mygoodvibes24.github.io/Navy/
 
-Or download the repository and open `index.html`. There is nothing to build.
+To run it from a download, start the small included server with `node tests/serve.js 8080` and open http://127.0.0.1:8080/. There is nothing to build.
 
 ## Controls
 
@@ -29,7 +29,16 @@ Keyboard and mouse, controller, and touch are all live at once. Turn the on-scre
 - `js/levels.js` - maps, patrols, dialogue
 - `js/game.js` - player, guards, missions, screens
 - `js/world.js` - scenery, sight lines, pathfinding
-- `js/models.js`, `js/audio.js`, `js/input.js` - characters, sound, controls
+- `js/people.js` - characters, their animation, and the weapons
+- `js/view.js` - surface textures, glow, colour and resolution scaling
+- `js/audio.js`, `js/input.js` - sound and music, controls
+- `tools/build_people.py` - builds the character files in `assets/people`
 - `tests/play.js` - automated playthrough (`node tests/play.js`, needs Playwright)
 
-Three.js (MIT licence) is included in `assets/`. All other art, music and sound is generated in code.
+## Credits
+
+- Three.js, MIT licence (`assets/three-LICENSE.txt`)
+- Body, clothing and hair base meshes: MakeHuman and MPFB, CC0
+- Concrete, metal, asphalt and wood surfaces: Poly Haven, CC0
+
+Story, levels, weapons, animation, music and sound effects were made for this game.

@@ -31,8 +31,8 @@ window.Input = (() => {
   const end = e => { if (e.pointerId === stickId) { stickId = null; touch.x = touch.y = 0; knob.style.transform = ''; base.classList.remove('on'); base.style.left = base.style.top = ''; } if (e.pointerId === lookId) lookId = null; };
   zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
   for (const b of document.querySelectorAll('[data-k]')) {
-    const k = b.dataset.k; b.addEventListener('pointerdown', e => { e.preventDefault(); use('touch'); if (k === 'aim') touch.held.aim = !touch.held.aim; else { touch.held[k] = true; hit[k] = true; } b.classList.toggle('on', !!touch.held[k]); });
-    const up = () => { if (k !== 'aim') { touch.held[k] = false; b.classList.remove('on'); } }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
+    const k = b.dataset.k; b.addEventListener('pointerdown', e => { e.preventDefault(); use('touch'); if (k === 'aim') touch.held.aim = !touch.held.aim; else { touch.held[k] = true; hit[k] = true; } if (b.classList.contains('t')) b.classList.toggle('on', !!touch.held[k]); });
+    const up = () => { if (k !== 'aim') { touch.held[k] = false; if (b.classList.contains('t')) b.classList.remove('on'); } }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
   }
   const PADMAP = ['act', 'sneak', 'cover', 'dragtap', 'prev', 'next', '', 'use', 'radio', 'pause', '', '', 'g0', 'g2', 'g3', 'g1'];
   const dz = v => Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84;
@@ -62,7 +62,7 @@ window.Input = (() => {
     I.sprint = !!(keys.ShiftLeft || keys.ShiftRight || pad.sprint || Math.hypot(touch.x, touch.y) > 0.97); I.aim = !!(mouseAim || pad.aim || touch.held.aim); I.drag = !!(keys.KeyF || pad.drag || touch.held.drag); I.act = !!(keys.KeyE || pad.act || touch.held.act);
   };
   I.hit = k => { const v = hit[k]; hit[k] = false; return !!v; };
-  I.clear = () => { for (const k in hit) hit[k] = false; I.lookX = I.lookY = 0; touch.held = {}; mouseAim = false; for (const b of document.querySelectorAll('[data-k]')) b.classList.remove('on'); };
+  I.clear = () => { for (const k in hit) hit[k] = false; I.lookX = I.lookY = 0; touch.held = {}; mouseAim = false; for (const b of document.querySelectorAll('.t')) b.classList.remove('on'); };
   I.setSens = v => { sens = v; };
   I.label = k => ({ keys: { act: 'E', drag: 'F' }, pad: { act: 'A', drag: 'Y' }, touch: { act: 'ACT', drag: 'DRAG' } })[I.device][k];
   document.body.dataset.device = 'keys'; return I;

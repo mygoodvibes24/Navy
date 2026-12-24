@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Cold Spillway</title>
-<meta name="claude:search" content="Cold Spillway is an original third-person stealth action game set at a captured desert dam in 1979. Sneak past patrols, use cover, darts, thrown rivets and smoke across three missions and a boss encounter. Works with keyboard and mouse, controller, or touch. Moonlit indigo and sodium orange low-poly 3D.">
+<meta name="claude:search" content="Cold Spillway is an original third-person stealth action game set at a captured desert dam in 1979. Sneak past patrols, use cover, darts, thrown rivets and smoke across three missions and a boss encounter. Works with keyboard and mouse, controller, or touch. Realistic human characters, wet concrete, moonlight and sodium lamps.">
 <meta name="description" content="Slip into a captured dam, outwit its guards and stop the flood before dawn.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#141638">
@@ -12,14 +12,14 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<canvas id="view"></canvas><div id="grain"></div><div id="hurt"></div>
-<p id="loading">Loading the dam...</p>
+<canvas id="view"></canvas>
+<div id="loading"><div><b>Cold Spillway</b><p id="loadtext">Loading the dam</p><span><i id="loadbar"></i></span></div></div>
 
 <div id="hud">
   <div id="objective"><b>Objective</b><span id="goal"></span><span id="mask"></span></div>
   <div id="status" data-l="0">PATROL</div>
   <div id="marker"><i></i><span id="far"></span></div>
-  <div id="cross"></div>
+  <div id="warn"><i></i><i></i><i></i><i></i></div><div id="cross"></div><div id="hit"></div>
   <div id="toast" role="status"></div>
   <div id="prompt"></div><div id="hold"><i id="holdbar"></i></div>
   <div id="radio" hidden><img id="face" alt=""><div><b id="who"></b><p id="said"></p></div></div>
@@ -40,7 +40,7 @@
 <section class="screen" id="menu"><div>
   <h1>Cold Spillway</h1><p class="sub">One night. One way down.</p>
   <button id="start" class="go">Start mission</button><button id="continue" hidden></button><button class="controls">Controls</button><button class="touchtoggle"></button><button class="mute">Sound: on</button>
-  <small>v1.0. Keyboard and mouse, controller, or touch. Swap any time.</small></div></section>
+  <small>v2.0. Keyboard and mouse, controller, or touch. Swap any time.</small></div></section>
 <section class="screen center" id="card" hidden><div><p class="sub" id="cardN"></p><h2 id="cardT"></h2><p id="cardP"></p></div></section>
 <section class="screen center" id="pause" hidden><div><h2>Paused</h2><button id="resume" class="go">Resume</button><button id="restart">Restart checkpoint</button><button class="controls">Controls</button><button class="touchtoggle"></button><button class="mute">Sound: on</button><button id="quit">Quit to menu</button></div></section>
 <section class="screen center" id="dead" hidden><div><h2>Boone is down</h2><p>The water is still rising.</p><button id="again" class="go">Try again</button></div></section>
@@ -49,6 +49,6 @@
 <script>
 document.getElementById('ctl').innerHTML = [['Move','WASD','Left stick','Left side'],['Look','Mouse','Right stick','Drag right'],['Sprint','Hold Shift','Click stick','Full stick'],['Sneak','C','B / Circle','SNEAK'],['Cover','Space','X / Square','COVER'],['Subdue, use','E','A / Cross','ACT'],['Drag body','Hold F','Hold Y / Triangle','DRAG'],['Aim','Right mouse','LT / L2','AIM'],['Use gear','Left mouse','RT / R2','USE'],['Pick gear','1-4, wheel','LB, RB, D-pad','Tap slot'],['Radio hint','R','View / Share','TIP'],['Pause','Esc','Menu / Options','II']].map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('');
 </script>
-<script src="assets/three.min.js"></script><script src="js/levels.js"></script><script src="js/audio.js"></script><script src="js/models.js"></script><script src="js/world.js"></script><script src="js/input.js"></script><script src="js/game.js"></script>
+<script src="assets/three.min.js"></script><script src="js/levels.js"></script><script src="js/audio.js"></script><script src="js/people.js"></script><script src="js/view.js"></script><script src="js/world.js"></script><script src="js/input.js"></script><script src="js/game.js"></script>
 </body>
 </html>

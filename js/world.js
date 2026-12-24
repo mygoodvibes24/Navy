@@ -122,6 +122,7 @@ window.World = class {
   openSide(c, r) { for (const [x, z] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) if (this.B[(r - z) * this.W + c - x] && !this.B[(r + z) * this.W + c + x]) return { x, z }; return { x: 0, z: 1 }; }
   // Push a circle out of solid cells and round props
   resolve(p, rad) {
+    this.eject(p, rad);
     for (const o of this.posts) { const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz), m = o.r + rad * 0.8; if (d < m && d > 1e-4) { p.x = o.x + dx / d * m; p.z = o.z + dz / d * m; } }
     const c0 = Math.floor(p.x / 2), r0 = Math.floor(p.z / 2);
     for (let r = r0 - 1; r <= r0 + 1; r++) for (let c = c0 - 1; c <= c0 + 1; c++) {
@@ -130,6 +131,14 @@ window.World = class {
       if (d < rad && d > 1e-5) { p.x = nx + dx / d * rad; p.z = nz + dz / d * rad; }
       else if (d <= 1e-5) { const o = [[c * 2 - p.x, 0], [c * 2 + 2 - p.x, 0], [0, r * 2 - p.z], [0, r * 2 + 2 - p.z]].sort((a, b) => Math.hypot(...a) - Math.hypot(...b))[0]; p.x += o[0] * 1.01; p.z += o[1] * 1.01; }
     }
+    this.eject(p, rad);
+  }
+  // Anyone fully inside a block goes to the nearest open floor
+  eject(p, rad) {
+    if (!this.solid(p.x, p.z)) return;
+    const c0 = Math.floor(p.x / 2), r0 = Math.floor(p.z / 2); let best = 1e9, X = p.x, Z = p.z;
+    for (let r = 0; r < this.D; r++) for (let c = 0; c < this.W; c++) { if (this.B[r * this.W + c] || Math.abs(c - c0) + Math.abs(r - r0) > 16) continue; const x = Math.max(c * 2 + rad, Math.min(p.x, c * 2 + 2 - rad)), z = Math.max(r * 2 + rad, Math.min(p.z, r * 2 + 2 - rad)), d = Math.hypot(x - p.x, z - p.z); if (d < best) { best = d; X = x; Z = z; } }
+    p.x = X; p.z = Z;
   }
   sees(x, y, z, X, Y, Z, smokes) {
     const d = Math.hypot(X - x, Z - z), n = Math.ceil(d / 0.25);

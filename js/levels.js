@@ -42,12 +42,13 @@ window.LEVELS = [
     [[13,13],[22,13],[22,9],[18,9]],
     [[11,7],[14,10]],
     [[3,1],[13,1],[24,1],[13,4]]],
-  items: [['dart',26,23],['dress',1,6],['smoke',25,7]],
+  items: [['dart',26,23],['dress',1,6],['smoke',25,7],['file',14,11],['file',1,1]],
+  cams: [[14,16,0,0],[26,6,-1.5708,1]],
   radio: [
     ['OKAFOR', "Lantern, this is Okafor. You're inside the wire. Six guards, and they're bored. Keep them that way."],
     ['BOONE', "I swam two miles of cold water to get here, Lieutenant. Bored suits me fine."],
     ['OKAFOR', 'The north gate is locked. The pump office in the middle of the yard has the key. Stay out of the lamplight.']],
-  hints: ['A rivet thrown behind a guard will turn them around.', 'Breaker boxes put out the lamps, but someone will come to fix them.', 'Come up from behind and slow. That is all a takedown is.']
+  hints: ['A rivet thrown behind a guard will turn them around.', 'Breaker boxes put out the lamps and cameras, but someone will come to fix them.', 'A dart will kill a camera for good.', 'Come up from behind and slow. That is all a takedown is.']
 },
 {
   name: 'Turbine Hall', place: 'Kessari Dam, lower level. 02:35', kind: 'hall', wallH: 4.5, edgeH: 9,
@@ -90,7 +91,8 @@ window.LEVELS = [
     [[21,9],[27,9],[27,12],[21,13]],
     [[2,5],[13,5],[13,1],[2,1]],
     [[17,1],[27,1],[27,5],[17,5]]],
-  items: [['dart',28,22],['smoke',1,1],['dress',18,12],['dart',28,1]],
+  items: [['dart',28,22],['smoke',1,1],['dress',18,12],['dart',28,1],['file',9,14],['file',14,1]],
+  cams: [[12,8,0,1],[22,14,3.1416,1],[6,16,0,0]],
   radio: [
     ['OKAFOR', 'Those turbines surge every few seconds. When they roar, nobody can hear your boots.'],
     ['BOONE', 'Then I will move when the river does.'],
@@ -129,7 +131,7 @@ window.LEVELS = [
     [[4,7],[12,7],[12,10],[4,10]],
     [[21,13],[29,13],[29,4],[21,4]]],
   bossRoute: [[25,7],[17,7],[12,4],[8,10],[13,13],[21,10],[28,10],[31,4],[20,1]],
-  items: [['dart',1,1],['dress',32,16],['smoke',19,7]],
+  items: [['dart',1,1],['dress',32,16],['smoke',19,7],['file',8,12],['file',21,6]],
   radio: [
     ['TANNER', 'I know that walk, Isaiah. Still favoring the left knee.'],
     ['BOONE', 'Roy. There are nine thousand people asleep in that valley.'],

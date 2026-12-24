@@ -105,8 +105,8 @@ def beard(v, amount, grey):
             if dy < -.085 or back > .125: continue
             lips = abs(c[0]) < .03 and -.012 < dy < .011; low = dy < -.004 + max(0, side - .55) * .13; tash = abs(c[0]) < .037 and .010 < dy < .021; burn = side > .86 and dy < .05
             if (low and not lips) or tash or burn: d.polygon([(BT[x[1]][0] * S, (1 - BT[x[1]][1]) * S) for x in q], fill=255)
-        m = np.asarray(m.filter(ImageFilter.GaussianBlur(S / 340))).astype(float) / 255; n = np.random.default_rng(5).random((S, S)); n = np.asarray(Image.fromarray((n * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(0.8))).astype(float) / 255
-        a = np.asarray(im).astype(float) / 255; k = np.clip(m * amount * (0.55 + n * 0.9), 0, 0.96)[..., None]; c = np.where((n > 0.6)[..., None], np.array(grey), np.array([0.035, 0.028, 0.025])); return Image.fromarray((np.clip(a * (1 - k) + c * k, 0, 1) * 255).astype('uint8'))
+        m = np.asarray(m.filter(ImageFilter.GaussianBlur(S / 190))).astype(float) / 255; n = np.random.default_rng(5).random((S, S)); n = np.asarray(Image.fromarray((n * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(0.8))).astype(float) / 255
+        a = np.asarray(im).astype(float) / 255; k = np.clip(m ** 1.5 * amount * (0.35 + n * 1.0), 0, 0.9)[..., None]; c = np.where((n > 0.6)[..., None], np.array(grey), np.array([0.035, 0.028, 0.025])); return Image.fromarray((np.clip(a * (1 - k) + c * k, 0, 1) * 255).astype('uint8'))
     return fn
 def cast(o, d, A3):
     a, e1, e2 = A3; p = np.cross(d, e2); det = (e1 * p).sum(1); ok = abs(det) > 1e-12; inv = np.where(ok, 1 / np.where(ok, det, 1), 0); t = o - a; u = (t * p).sum(1) * inv; q = np.cross(t, e1); w = (q @ d) * inv; r = (e2 * q).sum(1) * inv
@@ -164,13 +164,16 @@ def person(name, shape, height, items, skin, hide_extra=()):
     open(f'{O}/{name}.bin', 'wb').write(blob); json.dump(head, open(f'{O}/{name}.json', 'w'), separators=(',', ':')); print(name, {p['name']: p['index'] // 3 for p in head['parts']}, len(blob) // 1024, 'KB', 'sole', head['sole'])
     tex(skin[0], f'{name}_skin.jpg', 2048, beard(v, *skin[1]) if skin[1] else None)
 M = 'macrodetails/'
-person('boone', [(M + 'african-male-young', 1), (M + 'universal-male-young-maxmuscle-averageweight', .75), (M + 'universal-male-young-averagemuscle-averageweight', .25)], 1.84,
+lids = lambda a, b=0: [(f'eyes/{s}-eye-{n}', k) for s in 'lr' for n, k in (('height2-decr', a), ('height1-decr', a * .6), ('height3-decr', a * .6), ('bag-incr', b)) if k]
+person('boone', lids(.85, .25) + [(M + 'african-male-young', 1), (M + 'universal-male-young-maxmuscle-averageweight', .75), (M + 'universal-male-young-averagemuscle-averageweight', .25)], 1.84,
   [('cloth', 'clothes/male_casualsuit03/male_casualsuit03', {}), ('boots', 'clothes/shoes02/shoes02', {}), ('hair', 'hair/afro01/afro01', {'puff': .5}), ('eyes', 'eyes/low-poly/low-poly', {}), ('brows', 'eyebrows/eyebrow001/eyebrow001', {})], ('skins/middleage_african_male/middleage_darkskinned_male_diffuse.png', (.8, [.12, .115, .11])))
-person('guard', [(M + 'caucasian-male-young', .6), (M + 'asian-male-young', .4), (M + 'universal-male-young-averagemuscle-averageweight', 1)], 1.79,
+person('guard2', lids(.7, .3) + [(M + 'african-male-young', .35), (M + 'caucasian-male-young', .65), (M + 'universal-male-young-averagemuscle-averageweight', .5), (M + 'universal-male-young-maxmuscle-averageweight', .5)], 1.83,
+  [('cloth', 'clothes/male_casualsuit03/male_casualsuit03', {}), ('boots', 'clothes/shoes02/shoes02', {}), ('hair', 'hair/short02/short02', {'puff': .45}), ('eyes', 'eyes/low-poly/low-poly', {}), ('brows', 'eyebrows/eyebrow002/eyebrow002', {})], ('skins/middleage_caucasian_male/middleage_lightskinned_male_diffuse.png', (.75, [.1, .08, .07])))
+person('guard', lids(.6) + [(M + 'caucasian-male-young', .6), (M + 'asian-male-young', .4), (M + 'universal-male-young-averagemuscle-averageweight', 1)], 1.79,
   [('cloth', 'clothes/male_casualsuit03/male_casualsuit03', {}), ('boots', 'clothes/shoes02/shoes02', {}), ('hair', 'hair/short02/short02', {'puff': .45}), ('eyes', 'eyes/low-poly/low-poly', {}), ('brows', 'eyebrows/eyebrow002/eyebrow002', {})], ('skins/young_caucasian_male/young_lightskinned_male_diffuse.png', (.45, [.2, .15, .12])))
-person('okafor', [(M + 'african-female-young', 1), (M + 'universal-female-young-averagemuscle-averageweight', 1)], 1.7,
+person('okafor', lids(.45) + [(M + 'african-female-young', 1), (M + 'universal-female-young-averagemuscle-averageweight', 1)], 1.7,
   [('cloth', 'clothes/male_casualsuit03/male_casualsuit03', {}), ('boots', 'clothes/shoes02/shoes02', {}), ('hair', 'hair/afro01/afro01', {'puff': .8}), ('eyes', 'eyes/low-poly/low-poly', {}), ('brows', 'eyebrows/eyebrow004/eyebrow004', {})], ('skins/young_african_female/' + [x for x in os.listdir(f'{A}/skins/young_african_female') if 'diff' in x and x.endswith('.png')][0], None))
-person('tanner', [(M + 'caucasian-male-old', .35), (M + 'caucasian-male-young', .65), (M + 'universal-male-young-maxmuscle-averageweight', .9), (M + 'universal-male-old-maxmuscle-averageweight', .1)], 1.9,
+person('tanner', lids(.8, .5) + [(M + 'caucasian-male-old', .35), (M + 'caucasian-male-young', .65), (M + 'universal-male-young-maxmuscle-averageweight', .9), (M + 'universal-male-old-maxmuscle-averageweight', .1)], 1.9,
   [('cloth', 'clothes/male_casualsuit03/male_casualsuit03', {}), ('boots', 'clothes/shoes02/shoes02', {}), ('hair', 'hair/short02/short02', {'puff': .8}), ('eyes', 'eyes/low-poly/low-poly', {}), ('brows', 'eyebrows/eyebrow003/eyebrow003', {})], ('skins/old_caucasian_male/' + [x for x in sorted(os.listdir(f'{A}/skins/old_caucasian_male')) if x.endswith('.png') and 'diff' in x][0], (.5, [.6, .57, .53])))
 tex('clothes/male_casualsuit03/male_casualsuit03_diffuse.png', 'cloth.jpg', 1024, cloth([.62, .62, .62]))
 tex('clothes/male_casualsuit03/male_casualsuit03_normal.png', 'cloth_n.jpg', 1024)
